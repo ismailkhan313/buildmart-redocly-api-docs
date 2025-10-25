@@ -1,0 +1,993 @@
+swagger: '2.0'
+schemes:
+  - 'http'
+  - 'https'
+produces:
+  - 'application/json'
+consumes:
+  - 'application/json'
+basePath: '/v1'
+info:
+  title: 'BuildMart User API'
+  version: '1.0.0'
+  x-logo:
+    url: './buildmart-logo.png'
+  description: |
+    API for managing Consumer and Business user profiles, addresses, and payment methods for BuildMart.
+
+    ## Authentication
+
+    The BuildMart User API uses OAuth 2.0 for authentication. All requests must include a valid Bearer Token in the `Authorization` header.
+
+    ```
+    Authorization: Bearer <your_access_token>
+    ```
+
+    A token can be obtained using the Client Credentials flow via the `/auth/token` endpoint. You must provide your `client_id` and `client_secret` to receive an access token.
+
+    This specification is secured using the `oauth2Auth` security scheme defined under `securityDefinitions`. All endpoints (unless otherwise noted) require this authorization.
+
+    ## API Versioning
+
+    The API is versioned to ensure that client integrations do not break as changes are introduced. The current API version is `1.0.0`, as specified in the `info.version` field. The base path for this version is `/v1`.
+
+    Future major revisions of the API will be released under a new version prefix in the URL path (e.g., `/v2`).
+
+    For example, if the current call is `/v1/users/lookup`, a new, breaking-change version would be available at `/v2/users/lookup`.
+
+    ### Open Schema Model
+    The API uses an open schema model. This means:
+    * The server may add new properties to response objects at any time.
+    * The server will ignore any unrecognized query parameters or request body properties.
+
+    Clients should be built to gracefully handle (i.e., ignore) additional properties in responses to ensure forward compatibility with newer API versions.
+
+    ## Error Handling
+
+    The API uses standard HTTP status codes to indicate the success or failure of an API call.
+    - `2xx` codes indicate success.
+    - `4xx` codes indicate a client-side error (e.g., bad request, unauthorized).
+    - `5xx` codes indicate a server-side error.
+
+    In the event of an error, the response body will be JSON containing a `message` field:
+
+    ```json
+    {
+      "message": "Resource not found."
+    }
+    ```
+# The tags on paths define the menu sections in the ReDoc documentation, so
+# the usage of tags must make sense for that:
+# - They should be singular, not plural.
+# - There should not be too many tags.
+# - The order of tags in this list defines the order in the menu.
+tags:
+  - name: 'ConsumerProfile'
+    x-displayName: 'Consumer Accounts - Profile'
+    description: 'Manage individual consumer user accounts and profiles.'
+  - name: 'ConsumerAddress'
+    x-displayName: 'Consumer Accounts - Addresses'
+    description: 'Manage shipping and billing addresses for consumer accounts.'
+  - name: 'ConsumerPayment'
+    x-displayName: 'Consumer Accounts - Payment Methods'
+    description: 'Manage credit cards and other payment methods for consumer accounts.'
+  - name: 'BusinessProfile'
+    x-displayName: 'Business Accounts - Profile'
+    description: 'Manage business (B2B) user accounts, including Pro tiers and company details.'
+  - name: 'BusinessAddress'
+    x-displayName: 'Business Accounts - Addresses'
+    description: 'Manage addresses for business accounts.'
+  - name: 'BusinessPayment'
+    x-displayName: 'Business Accounts - Payment Methods'
+    description: 'Manage payment methods for business accounts.'
+  - name: 'System'
+    x-displayName: 'System & Health'
+    description: 'Endpoints for monitoring the health of the API and authentication.'
+
+# Using OpenAPI/Swagger 2.0 Security Definitions
+securityDefinitions:
+  oauth2Auth:
+    type: oauth2
+    flow: application # Assuming client credentials flow
+    tokenUrl: https://auth.service.buildmart.dev/oauth2/v1/token # Example token URL
+    # Scopes can be defined here if needed, e.g.:
+    # scopes:
+    #   read:users: Read user information
+    #   write:users: Modify user information
+
+# Global security requirement
+security:
+  - oauth2Auth: []
+
+definitions:
+  ErrorResponse:
+    description: 'Represents an error.'
+    type: 'object'
+    required: ['message']
+    properties:
+      message:
+        description: 'The error message.'
+        type: 'string'
+        x-nullable: false
+    example:
+      message: 'Something went wrong.'
+
+paths:
+  /users/consumer/{userId}:
+    get:
+      tags:
+        - 'ConsumerProfile'
+      summary: 'Get Consumer Profile by ID'
+      operationId: 'ConsumerProfileGet'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Accept'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: 'f0d467b1-e809-486c-819b-576c5e58faad'
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'object' # Define the actual response schema here if available
+        '404':
+          description: 'Consumer not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+    put:
+      tags:
+        - 'ConsumerProfile'
+      summary: 'Update Consumer Profile'
+      operationId: 'ConsumerProfileUpdate'
+      consumes:
+        - 'application/json'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Content-Type'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: 'f0d467b1-e809-486c-819b-576c5e58faad'
+        - name: 'body'
+          in: 'body'
+          description: 'Consumer profile data to update'
+          required: true
+          schema:
+            type: 'object'
+            example:
+              firstName: 'Marcus'
+              middleName: 'A'
+              lastName: 'Aurelius'
+              suffixName: 'Sr.'
+              titleName: 'Mr.'
+              postalCode: 'M3A1S2'
+              defaultStore: '7003'
+              language: 'fr'
+              buyNow: false
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'object' # Define the actual response schema here if available
+        '400':
+          description: 'Bad request / Invalid data'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: 'Consumer not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+    delete:
+      tags:
+        - 'ConsumerProfile'
+      summary: 'Delete Consumer Account'
+      operationId: 'ConsumerProfileDelete'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Accept'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: 'f0d467b1-e809-486c-819b-576c5e58faad'
+      responses:
+        '204':
+          description: 'Consumer deleted successfully'
+        '404':
+          description: 'Consumer not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+  /users/consumer/details/{userId}:
+    get:
+      tags:
+        - 'ConsumerProfile'
+      summary: 'Get Detailed Consumer Profile by ID'
+      operationId: 'ConsumerProfileDetailsGet'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Accept'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: 'f0d467b1-e809-486c-819b-576c5e58faad'
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'object' # Define the actual response schema here
+        '404':
+          description: 'Consumer not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+  /users/lookup:
+    post:
+      tags:
+        - 'ConsumerProfile'
+        - 'BusinessProfile'
+      summary: 'Find a User by Email or Phone'
+      description: 'Retrieves a user profile (B2C or B2B) based on their email address or phone number.'
+      operationId: 'UserLookup'
+      consumes:
+        - 'application/json'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'body'
+          in: 'body'
+          description: 'Email or phone number to search for'
+          required: true
+          schema:
+            type: 'object'
+            properties:
+              email:
+                type: 'string'
+                format: 'email'
+              phoneNumber:
+                type: 'string'
+            example:
+              email: 'user.to.find@example.com'
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'object' # Define actual response schema
+        '404':
+          description: 'User not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+  /users/consumer/{userId}/language:
+    patch:
+      tags:
+        - 'ConsumerProfile'
+      summary: 'Update Consumer Language Preference'
+      operationId: 'ConsumerProfileLanguageUpdate'
+      consumes:
+        - 'application/json'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Content-Type'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: 'f0d467b1-e809-486c-819b-576c5e58faad'
+        - name: 'body'
+          in: 'body'
+          description: 'Language preference update'
+          required: true
+          schema:
+            type: 'object'
+            properties:
+              language:
+                type: 'string'
+                example: 'fr'
+            example:
+              language: 'fr'
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'object' # Define actual response schema
+        '400':
+          description: 'Bad request / Invalid language code'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: 'Consumer not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+  /users/consumer/{userId}/preferences/buy-now:
+    patch:
+      tags:
+        - 'ConsumerProfile'
+      summary: "Update Consumer 'Buy Now' Preference"
+      operationId: 'ConsumerProfileBuyNowUpdate'
+      consumes:
+        - 'application/json'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Content-Type'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: 'f0d467b1-e809-486c-819b-576c5e58faad'
+        - name: 'body'
+          in: 'body'
+          description: 'Buy Now preference update'
+          required: true
+          schema:
+            type: 'object'
+            properties:
+              buyNow:
+                type: 'boolean'
+            example:
+              buyNow: true
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'object' # Define actual response schema
+        '400':
+          description: 'Bad request / Invalid value'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: 'Consumer not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+  /users/consumer/{userId}/addresses:
+    post:
+      tags:
+        - 'ConsumerAddress'
+      summary: 'Add a New Address for a Consumer'
+      operationId: 'ConsumerAddressAdd'
+      consumes:
+        - 'application/json'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: '5e1bcf6b-bd72-411c-87f1-8973d79c8d9d'
+        - name: 'body'
+          in: 'body'
+          description: 'Address details'
+          required: true
+          schema:
+            type: 'object'
+            example:
+              nickName: 'Home'
+              firstName: 'David'
+              lastName: 'Rose'
+              addressLine1: '123 Main St'
+              addressLine2: 'Apt 101'
+              city: 'Toronto'
+              provinceCode: 'ON'
+              postalCode: 'M2J 2K2'
+              countryCode: 'CA'
+              phoneNumber: '5554560111'
+              phoneNumberExt: '12'
+              addressPreferences:
+                - 'DEFAULT_SHIPPING'
+      responses:
+        '201':
+          description: 'Address created successfully'
+          schema:
+            type: 'object' # Define actual response schema (e.g., with address ID)
+        '400':
+          description: 'Bad request / Invalid data'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: 'Consumer not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+    get:
+      tags:
+        - 'ConsumerAddress'
+      summary: 'Get All Consumer Addresses'
+      operationId: 'ConsumerAddressList'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Accept'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: '5e1bcf6b-bd72-411c-87f1-8973d79c8d9d'
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'array'
+            items:
+              type: 'object' # Define actual address schema
+        '404':
+          description: 'Consumer not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+  /users/consumer/{userId}/addresses/{addressId}:
+    get:
+      tags:
+        - 'ConsumerAddress'
+      summary: 'Get a Specific Consumer Address'
+      operationId: 'ConsumerAddressGet'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Accept'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: '5e1bcf6b-bd72-411c-87f1-8973d79c8d9d'
+        - name: 'addressId'
+          in: 'path'
+          description: 'The unique identifier for the address.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: '92b1dec1-b90e-4d3d-b9f2-9cda81b391fd'
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'object' # Define actual address schema
+        '404':
+          description: 'Consumer or Address not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+    put:
+      tags:
+        - 'ConsumerAddress'
+      summary: 'Update a Specific Consumer Address'
+      operationId: 'ConsumerAddressUpdate'
+      consumes:
+        - 'application/json'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Accept'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: '5e1bcf6b-bd72-411c-87f1-8973d79c8d9d'
+        - name: 'addressId'
+          in: 'path'
+          description: 'The unique identifier for the address.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: '92b1dec1-b90e-4d3d-b9f2-9cda81b391fd'
+        - name: 'body'
+          in: 'body'
+          description: 'Updated address details'
+          required: true
+          schema:
+            type: 'object'
+            example:
+              firstName: 'Robert'
+              lastName: 'California'
+              nickName: 'Work'
+              addressLine1: '456 Business Ave'
+              addressLine2: 'Suite 11809'
+              city: 'Scranton'
+              provinceCode: 'QC'
+              postalCode: 'M6S1V4'
+              countryCode: 'CA'
+              phoneNumber: '6470389546'
+              phoneNbrExt: '319'
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'object' # Define actual address schema
+        '400':
+          description: 'Bad request / Invalid data'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: 'Consumer or Address not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+    delete:
+      tags:
+        - 'ConsumerAddress'
+      summary: 'Delete a Specific Consumer Address'
+      operationId: 'ConsumerAddressDelete'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Accept'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: '5e1bcf6b-bd72-411c-87f1-8973d79c8d9d'
+        - name: 'addressId'
+          in: 'path'
+          description: 'The unique identifier for the address.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: '92b1dec1-b90e-4d3d-b9f2-9cda81b391fd'
+      responses:
+        '204':
+          description: 'Address deleted successfully'
+        '404':
+          description: 'Consumer or Address not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  # ... (Continue converting remaining paths in the same style) ...
+  # Example conversion for a Payment Method endpoint:
+
+  /users/consumer/{userId}/payment-methods:
+    post:
+      tags:
+        - 'ConsumerPayment'
+      summary: 'Add a New Payment Method for a Consumer'
+      operationId: 'ConsumerPaymentAdd'
+      consumes:
+        - 'application/json'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Content-Type'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: '4007967f-370f-41ca-bbaa-8ca4727b6c6e'
+        - name: 'body'
+          in: 'body'
+          description: 'Payment method details'
+          required: true
+          schema:
+            type: 'object'
+            example:
+              address:
+                firstName: 'James'
+                lastName: 'Smith'
+                addressLine1: '789 Payment Rd'
+                addressLine2: ''
+                city: 'Scarborough'
+                provinceCode: 'ON'
+                postalCode: 'M1R4E6'
+                countryCode: 'CA'
+                phone:
+                  phoneNumber: '9058883383'
+              cardType:
+                code: 'visa'
+                name: 'visa'
+              defaultPayment: true
+              expiryMonth: '01'
+              expiryYear: '2025'
+              accountHolderName: 'James T. Smith'
+              paymentType: 'CREDITCARD'
+              subscriptionId: 'sub_12345ABCDE' # Example token/sub ID
+              buyerId: ''
+              avsCode: 'Y'
+      responses:
+        '201':
+          description: 'Payment method created successfully'
+          schema:
+            type: 'object' # Define response schema (e.g., with payment ID)
+        '400':
+          description: 'Bad request / Invalid data'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: 'Consumer not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+    get:
+      tags:
+        - 'ConsumerPayment'
+      summary: 'Get All Consumer Payment Methods'
+      operationId: 'ConsumerPaymentList'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the consumer.'
+          type: 'string'
+          format: 'uuid'
+          required: true
+          x-example: 'a2f9e46c-12ce-4e4a-86e1-716744089fda'
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'array'
+            items:
+              type: 'object' # Define payment method schema
+        '404':
+          description: 'Consumer not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  # ... (Similar conversions for GET/DELETE specific payment, GET/PATCH default payment) ...
+
+  # --- Business Account Paths ---
+  # Example conversion for Register Business:
+
+  /users/business:
+    post:
+      tags:
+        - 'BusinessProfile'
+      summary: 'Register a new Business Account'
+      operationId: 'BusinessProfileRegister'
+      consumes:
+        - 'application/json'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Accept'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'body'
+          in: 'body'
+          description: 'Business account registration details'
+          required: true
+          schema:
+            type: 'object'
+            example:
+              email: 'new-business@example.com'
+              phoneNumber: '4165551234'
+              phoneNumberExt: '101'
+              customerType: 'B2B'
+              firstName: 'Jane'
+              middleName: 'M'
+              lastName: 'Doe'
+              suffixName: 'Jr.'
+              titleName: 'Owner'
+              buyNow: false
+              postalCode: 'M1H2N1'
+              language: 'en'
+              defaultStore: '7001'
+              businessDetails:
+                businessName: 'Test Business Name 200'
+                businessType: 'Construction'
+                businessDesc: 'General contracting services.'
+                companyCode: 'B-12345'
+                companyName: 'Test Business Name 200'
+                proXtraOptIn: true
+                verified: true
+                termsAndConditions: true
+                registeredBusinessOwner: false
+                emailOptIn: false
+                businessAddress:
+                  addressLine1: '1291 Main St'
+                  city: 'Kingston'
+                  provinceCode: 'ON'
+                  postalCode: 'M1H2N1'
+                  countryCode: 'CA'
+                dnbVerification:
+                  dunsNumber: '123456789'
+                  revenue: '500000'
+                  sicDescription: 'General Contractors - Residential'
+                  naicsDescription: 'Residential Remodelers'
+                  verifiedSource: 'BACKOFFICE'
+      responses:
+        '201':
+          description: 'Business account created successfully'
+          schema:
+            type: 'object' # Define response schema (e.g., with user ID)
+        '400':
+          description: 'Bad request / Invalid data'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '409':
+          description: 'Conflict (e.g., email already exists)'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  # ... (Continue converting all B2B paths similarly) ...
+
+  # --- System Paths ---
+  /service/health:
+    get:
+      tags:
+        - 'System'
+      summary: 'Get API Health Status'
+      operationId: 'SystemHealth'
+      produces:
+        - 'application/json'
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'object'
+            properties:
+              status:
+                type: 'string'
+                example: 'UP'
+        '500':
+          description: 'Service unavailable'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+  /auth/token:
+    post:
+      tags:
+        - 'System'
+      summary: 'S2S Authentication'
+      description: 'Obtain an OAuth2 token for server-to-server communication.'
+      operationId: 'SystemAuthToken'
+      consumes:
+        - 'application/x-www-form-urlencoded'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'Content-Type'
+          in: 'header'
+          type: 'string'
+          default: 'application/x-www-form-urlencoded'
+        - name: 'Cookie'
+          in: 'header'
+          type: 'string'
+          x-example: 'fpc=AqQqS6zhpENMrOPxnvSK2KHjAcZ7AQAAAO24wNsOAAAA;'
+        - name: 'grant_type'
+          in: 'formData'
+          type: 'string'
+          required: true
+          default: 'client_credentials'
+        - name: 'client_id'
+          in: 'formData'
+          type: 'string'
+          required: true
+          x-example: 'spiffe://buildmart.dev/ca-user-service'
+        - name: 'client_secret'
+          in: 'formData'
+          type: 'string'
+          required: true
+          x-example: '(your-client-secret)'
+        - name: 'scope'
+          in: 'formData'
+          type: 'string'
+          required: true
+          x-example: 'spiffe://buildmart.dev/ca-user-service/.default'
+      security: [] # Override global security for this endpoint
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'object'
+            properties:
+              token_type:
+                type: 'string'
+              expires_in:
+                type: 'integer'
+              access_token:
+                type: 'string'
+            example:
+              token_type: 'Bearer'
+              expires_in: 3599
+              access_token: '(your-access-token)'
+        '400':
+          description: 'Bad request / Invalid credentials'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Authentication service error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  # --- Internal Path Example ---
+  /internal/users/business/{userId}/crm-info:
+    patch:
+      tags:
+        - 'System' # Or a dedicated 'Internal' tag if preferred
+      summary: 'Update CRM Info (Internal)'
+      description: 'Internal endpoint for updating CRM-related information for a business account.'
+      operationId: 'InternalCrmInfoUpdate'
+      consumes:
+        - 'application/json'
+      produces:
+        - 'application/json'
+      parameters:
+        - name: 'accept'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'x-source'
+          in: 'header'
+          type: 'string'
+          required: true
+          x-example: 'CRM'
+        - name: 'x-source-user-id'
+          in: 'header'
+          type: 'string'
+          required: true
+          x-example: 'SOURCE_USER'
+        - name: 'Content-Type'
+          in: 'header'
+          type: 'string'
+          default: 'application/json'
+        - name: 'userId'
+          in: 'path'
+          description: 'The unique identifier for the business user (may not be UUID for CRM).'
+          type: 'string'
+          required: true
+          x-example: '3200413036'
+        - name: 'body'
+          in: 'body'
+          description: 'CRM data to update'
+          required: true
+          schema:
+            type: 'object'
+            example:
+              businessDetails:
+                businessAddress:
+                  addressId: 'ca60a70f-2e05-4e3d-b270-1cfff2fcdecd'
+                  firstName: 'David'
+                  lastName: 'Wallace'
+                  addressLine1: '30 Aldenham Crescent'
+                  addressLine2: ''
+                  phoneNumber: '6221113232'
+                  city: 'North York'
+                  provinceCode: 'ON'
+                  postalCode: 'M3A1S2'
+                  countryCode: 'CA'
+                proXtraStatus: 'E0001'
+              email: 'crm-update@example.com'
+              phoneNumber: '6221113232'
+              secPhoneNumber: '6221113232'
+              firstName: 'David'
+              lastName: 'Wallace'
+              language: 'en'
+      responses:
+        '200':
+          description: 'Successful response'
+          schema:
+            type: 'object' # Define response schema
+        '400':
+          description: 'Bad request / Invalid data'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '403':
+          description: 'Forbidden / Invalid source headers'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: 'User not found'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: 'Server error'
+          schema:
+            $ref: '#/definitions/ErrorResponse'
